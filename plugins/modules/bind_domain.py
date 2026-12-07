@@ -15,6 +15,8 @@ try:
     from ansible_collections.oxlorg.opnsense.plugins.module_utils.base.wrapper import module_wrapper
     from ansible_collections.oxlorg.opnsense.plugins.module_utils.defaults.main import \
         OPN_MOD_ARGS, STATE_MOD_ARG, RELOAD_MOD_ARG
+    from ansible_collections.oxlorg.opnsense.plugins.module_utils.defaults.bind import \
+        BIND_DYNAMIC_ZONE_MOD_ARG
     from ansible_collections.oxlorg.opnsense.plugins.module_utils.main.bind_domain import \
         Domain
 
@@ -93,6 +95,14 @@ def run_module():
             description='Set the DNS server hosting this file. This should usually '
                         'be the FQDN of your firewall where the BIND plugin is installed'
         ),
+        allow_rndc_update=dict(
+            type='bool', required=False, default=False, aliases=['rndc_update', 'dynamic_update'],
+            description="Accept dynamic updates (RFC 2136) signed with the 'rndc-key' for the whole zone. "
+                        'Only applies to primary zones. The plugin enables it for new zones if not told '
+                        "otherwise - the module does not. Once enabled the zone is no longer changed, see: "
+                        "'allow_dynamic_zone_change'"
+        ),
+        **BIND_DYNAMIC_ZONE_MOD_ARG,
         # serial=dict(type='str', required=False),
         **STATE_MOD_ARG,
         **OPN_MOD_ARGS,

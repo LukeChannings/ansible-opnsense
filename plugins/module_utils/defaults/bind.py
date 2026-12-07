@@ -2,6 +2,15 @@ from ansible_collections.oxlorg.opnsense.plugins.module_utils.defaults.main impo
     STATE_MOD_ARG
 
 
+BIND_DYNAMIC_ZONE_MOD_ARG = dict(
+    allow_dynamic_zone_change=dict(
+        type='bool', required=False, default=False,
+        description='Change a zone that accepts dynamic updates anyway. The plugin writes the zone file '
+                    'with a new serial on every change. If the zone has a journal of dynamic updates, BIND '
+                    "then fails to load it ('journal out of sync with zone') and answers SERVFAIL for the whole "
+                    'zone until the journal-file is removed and the service restarted'
+    ),
+)
 BIND_REC_MATCH_FIELDS = dict(
     match_fields=dict(
         type='list', elements='str',
@@ -29,6 +38,7 @@ BIND_REC_MOD_ARGS = dict(
                     "To create multiple ones set this to 'true'. "
                     "Records will only be created, NOT UPDATED! (no matching is done)"
     ),
+    **BIND_DYNAMIC_ZONE_MOD_ARG,
     **BIND_REC_MATCH_FIELDS,
     **STATE_MOD_ARG,
 )

@@ -9,7 +9,8 @@ from ansible_collections.oxlorg.opnsense.plugins.module_utils.helper.match impor
 from ansible_collections.oxlorg.opnsense.plugins.module_utils.helper.validate import \
     is_ip4, is_ip6, is_unset
 from ansible_collections.oxlorg.opnsense.plugins.module_utils.base.module import BaseModule
-from ansible_collections.oxlorg.opnsense.plugins.module_utils.main.bind_domain import Domain
+from ansible_collections.oxlorg.opnsense.plugins.module_utils.main.bind_domain import \
+    Domain, DYNAMIC_ZONE_HINT, zone_accepts_dynamic_updates, process_would_change
 
 
 class Record(BaseModule):
@@ -35,6 +36,8 @@ class Record(BaseModule):
     }
     FIELDS_RR_MATCH = ['domain', 'name', 'type', 'value']
     EXIST_ATTR = 'record'
+    # dynamic zones that had no records when the module-run first looked at them
+    ZONES_WITHOUT_RECORDS = []
 
     def __init__(
             self, module: AnsibleModule, result: dict, multi: dict = None,
@@ -160,6 +163,34 @@ class Record(BaseModule):
             self.delete()
 
     def process(self) -> None:
+        if self._zone_is_protected() and process_would_change(self, self._process):
+            # never a soft-error - a multi-run must not continue to wedge the zone
+            self.m.fail_json(
+                f"The domain of the record '{self.p['name']}' ({self.p['type']}) accepts dynamic updates "
+                f"and already has records - the record would be changed! {DYNAMIC_ZONE_HINT}"
+            )
+
+        self._process()
+
+    def _zone_is_protected(self) -> bool:
+        if self.p.get('allow_dynamic_zone_change', False) or is_unset(self.existing_domains):
+            return False
+
+        domain = self.existing_domains.get(self.p['domain'])
+        if domain is None or not zone_accepts_dynamic_updates(
+                mode=domain['type'], allow_rndc_update=domain.get('allowrndcupdate', False),
+        ):
+            return False
+
+        # a zone without records cannot be loaded by BIND, so it has no journal that could get out of sync
+        # a multi-run may add all of its records to such a zone - not only the first one
+        if self.p['domain'] not in self.ZONES_WITHOUT_RECORDS and \
+                not any(entry['domain'] == self.p['domain'] for entry in self.existing_entries):
+            self.ZONES_WITHOUT_RECORDS.append(self.p['domain'])
+
+        return self.p['domain'] not in self.ZONES_WITHOUT_RECORDS
+
+    def _process(self) -> None:
         if self.exists_rr or self.p['round_robin']:
             # round-robin exists
             if not self.p['round_robin']:

@@ -1,12 +1,44 @@
+from copy import deepcopy
+
 from ansible.module_utils.basic import AnsibleModule
 
 from ansible_collections.oxlorg.opnsense.plugins.module_utils.base.api import \
     Session
 from ansible_collections.oxlorg.opnsense.plugins.module_utils.helper.translate import \
     get_selected
+from ansible_collections.oxlorg.opnsense.plugins.module_utils.helper.main import \
+    is_true
 from ansible_collections.oxlorg.opnsense.plugins.module_utils.helper.validate import \
     is_ip, is_unset
 from ansible_collections.oxlorg.opnsense.plugins.module_utils.base.module import BaseModule
+
+DYNAMIC_ZONE_HINT = (
+    'Every change makes the plugin write the zone-file with a new serial. If the zone has a journal of '
+    "dynamic updates, BIND then fails to load it ('journal out of sync with zone') and answers SERVFAIL "
+    "for the whole zone. Either leave it unchanged or set 'allow_dynamic_zone_change' and remove the "
+    "journal-file ('<zone>.db.jnl') before the service is restarted."
+)
+
+
+def zone_accepts_dynamic_updates(mode: (str, dict), allow_rndc_update: (str, int, bool)) -> bool:
+    # the plugin only renders the update-policy for primary zones
+    return get_selected(mode) == 'primary' and is_true(allow_rndc_update)
+
+
+def process_would_change(instance: BaseModule, process) -> bool:
+    """Runs the process-logic of a module in check-mode to find out if it would change anything."""
+    check_mode, changed, diff = instance.m.check_mode, instance.r['changed'], deepcopy(instance.r['diff'])
+    instance.m.check_mode = True
+    instance.r['changed'] = False
+
+    try:
+        process()
+        return instance.r['changed']
+
+    finally:
+        instance.m.check_mode = check_mode
+        instance.r['changed'] = changed
+        instance.r['diff'] = diff
 
 
 class Domain(BaseModule):
@@ -25,7 +57,7 @@ class Domain(BaseModule):
     FIELDS_CHANGE = [
         'mode', 'primary', 'transfer_key_algo', 'transfer_key_name', 'transfer_key',
         'allow_notify', 'transfer_acl', 'query_acl', 'ttl', 'refresh', 'retry',
-        'expire', 'negative', 'admin_mail', 'server',
+        'expire', 'negative', 'admin_mail', 'server', 'allow_rndc_update',
         # 'serial',
     ]
     FIELDS_ALL = ['enabled', FIELD_ID]
@@ -42,9 +74,12 @@ class Domain(BaseModule):
         'query_acl': 'allowquery',
         'admin_mail': 'mailadmin',
         'server': 'dnsserver',
+        'allow_rndc_update': 'allowrndcupdate',
     }
+    # plugin versions before 1.30 have no rndc-update setting
+    FIELDS_OPTIONAL = ['allow_rndc_update']
     FIELDS_TYPING = {
-        'bool': ['enabled'],
+        'bool': ['enabled', 'allow_rndc_update'],
         'list': ['primary', 'allow_notify', 'transfer_acl', 'query_acl'],
         'select': ['mode', 'transfer_key_algo'],
     }
@@ -109,6 +144,17 @@ class Domain(BaseModule):
                 )
 
         self._base_check()
+
+    def process(self) -> None:
+        if self.exists and not self.p['allow_dynamic_zone_change'] and zone_accepts_dynamic_updates(
+                mode=self.domain['mode'], allow_rndc_update=self.domain.get('allow_rndc_update', False),
+        ) and process_would_change(self, self._base_process):
+            self.m.fail_json(
+                f"The domain '{self.p['name']}' accepts dynamic updates and would be changed! "
+                f"{DYNAMIC_ZONE_HINT}"
+            )
+
+        self._base_process()
 
     def _search_acls(self) -> None:
         self.existing_acls = self.s.get(cnf={
