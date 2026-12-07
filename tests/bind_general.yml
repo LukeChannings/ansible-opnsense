@@ -199,11 +199,58 @@
         opn6.changed
       when: not ansible_check_mode
 
+    - name: Setting the rndc-key - failing because of an invalid secret
+      oxlorg.opnsense.bind_general:
+        rndc_secret: 'not base64'
+      register: opn_fail2
+      failed_when: not opn_fail2.failed
+
+    - name: Setting the rndc-key
+      oxlorg.opnsense.bind_general:
+        rndc_algo: 'hmac-sha512'
+        rndc_secret: 'QU5TSUJMRV9URVNUX3JuZGNfc2VjcmV0X25vdF9hX3JlYWxfb25lIQ=='
+      register: opn7
+      failed_when: >
+        opn7.failed or
+        not opn7.changed or
+        'QU5TSUJMRV9URVNU' in (opn7 | string)
+
+    - name: Setting the rndc-key - nothing changed
+      oxlorg.opnsense.bind_general:
+        rndc_algo: 'hmac-sha512'
+        rndc_secret: 'QU5TSUJMRV9URVNUX3JuZGNfc2VjcmV0X25vdF9hX3JlYWxfb25lIQ=='
+      register: opn8
+      failed_when: >
+        opn8.failed or
+        opn8.changed
+      when: not ansible_check_mode
+
+    - name: Changing other settings - the unset rndc-key is kept
+      oxlorg.opnsense.bind_general:
+        log_size: 20
+      register: opn9
+      failed_when: >
+        opn9.failed or
+        not opn9.changed
+      when: not ansible_check_mode
+
+    - name: Setting the rndc-key - still nothing changed
+      oxlorg.opnsense.bind_general:
+        log_size: 20
+        rndc_algo: 'hmac-sha512'
+        rndc_secret: 'QU5TSUJMRV9URVNUX3JuZGNfc2VjcmV0X25vdF9hX3JlYWxfb25lIQ=='
+      register: opn10
+      failed_when: >
+        opn10.failed or
+        opn10.changed
+      when: not ansible_check_mode
+
     - name: Cleanup
       oxlorg.opnsense.bind_general:
         enabled: false
         ratelimit_count:
         transfer_source_ipv4: ''
+        rndc_algo: 'hmac-sha256'
       when: not ansible_check_mode
 
 - name: Testing BIND general - acl linking

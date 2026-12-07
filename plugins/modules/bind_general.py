@@ -142,6 +142,21 @@ def run_module():
             default=['127.0.0.1', '::1'],
             description='Except a list of IPs from rate-limiting'
         ),
+        rndc_algo=dict(
+            type='str', required=False, aliases=['rndc_algorithm'],
+            choices=[
+                'hmac-sha512', 'hmac-sha384', 'hmac-sha256', 'hmac-sha224',
+                'hmac-sha1', 'hmac-md5',
+            ],
+            description="Algorithm of the 'rndc-key'. The existing one is kept if unset"
+        ),
+        rndc_secret=dict(
+            type='str', required=False, no_log=True,
+            description="Base64-encoded secret of the 'rndc-key'. The key controls the service and signs "
+                        "the dynamic updates of every domain that has 'allow_rndc_update' enabled. "
+                        'The existing one is kept if unset - on a fresh installation that is a '
+                        'publicly known default'
+        ),
         **EN_ONLY_MOD_ARG,
         **OPN_MOD_ARGS,
         **RELOAD_MOD_ARG,

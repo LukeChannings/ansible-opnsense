@@ -1,3 +1,6 @@
+from base64 import b64decode
+from binascii import Error as Base64Error
+
 from ansible.module_utils.basic import AnsibleModule
 
 from ansible_collections.oxlorg.opnsense.plugins.module_utils.base.api import \
@@ -24,7 +27,7 @@ class General(GeneralModule):
         'forwarders', 'filter_aaaa_v4', 'filter_aaaa_v6', 'filter_aaaa_acl', 'log_size',
         'cache_size', 'recursion_acl', 'transfer_acl', 'dnssec_validation', 'hide_hostname',
         'hide_version', 'prefetch', 'ratelimit', 'ratelimit_count', 'ratelimit_except',
-        'enabled'
+        'rndc_algo', 'rndc_secret', 'enabled'
     ]
     FIELDS_ALL = FIELDS_CHANGE
     FIELDS_TRANSLATE = {
@@ -51,8 +54,13 @@ class General(GeneralModule):
         'ratelimit': 'enableratelimiting',
         'ratelimit_count': 'ratelimitcount',
         'ratelimit_except': 'ratelimitexcept',
+        'rndc_algo': 'rndcalgo',
+        'rndc_secret': 'rndcsecret',
     }
     FIELDS_BOOL_INVERT = ['ipv6', 'prefetch']
+    # plugin versions before 1.30 have no rndc-key settings
+    FIELDS_OPTIONAL = ['rndc_algo', 'rndc_secret']
+    FIELDS_DIFF_NO_LOG = ['rndc_secret']
     FIELDS_TYPING = {
         'bool': [
             'ipv6', 'response_policy_zones', 'filter_aaaa_v4', 'filter_aaaa_v6', 'hide_hostname',
@@ -62,7 +70,7 @@ class General(GeneralModule):
             'ratelimit_except', 'filter_aaaa_acl', 'forwarders', 'listen_ipv6', 'listen_ipv4',
             'transfer_acl', 'query_acl', 'recursion_acl',
         ],
-        'select': ['dnssec_validation'],
+        'select': ['dnssec_validation', 'rndc_algo'],
     }
     INT_VALIDATIONS = {
         'ratelimit_count': {'min': 1, 'max': 1000},
@@ -78,6 +86,13 @@ class General(GeneralModule):
 
     def check(self) -> None:
         self._check_validators()
+
+        if not is_unset(self.p['rndc_secret']):
+            try:
+                b64decode(self.p['rndc_secret'], validate=True)
+
+            except (Base64Error, ValueError):
+                self.m.fail_json("The provided 'rndc_secret' is not valid base64!")
 
         for field in [
             'listen_ipv4', 'query_source_ipv4', 'transfer_source_ipv4',
@@ -108,6 +123,11 @@ class General(GeneralModule):
             self.acls_needed = True
 
         self.settings = self.get_existing()
+
+        for field in ['rndc_algo', 'rndc_secret']:
+            # unset means unmanaged - the secret is required by the plugin and must never be emptied
+            if is_unset(self.p[field]):
+                self.p[field] = self.settings.get(field, '')
 
         if self.acls_needed:
             self.find_multiple_links(
