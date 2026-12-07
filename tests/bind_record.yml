@@ -250,3 +250,79 @@
         'data' not in opn_clean1 or
         opn_clean1.data | length != 0
       when: not ansible_check_mode
+
+    - name: Adding dummy dynamic domain
+      oxlorg.opnsense.bind_domain:
+        name: 'test6.oxlorg'
+        allow_rndc_update: true
+      when: not ansible_check_mode
+
+    - name: Adding the first record of a dynamic domain
+      oxlorg.opnsense.bind_record:
+        domain: 'test6.oxlorg'
+        name: '@'
+        type: 'NS'
+        value: 'ns.test6.oxlorg.'
+      register: opn12
+      failed_when: >
+        opn12.failed or
+        not opn12.changed
+      when: not ansible_check_mode
+
+    - name: Adding the first record of a dynamic domain - nothing changed
+      oxlorg.opnsense.bind_record:
+        domain: 'test6.oxlorg'
+        name: '@'
+        type: 'NS'
+        value: 'ns.test6.oxlorg.'
+      register: opn13
+      failed_when: >
+        opn13.failed or
+        opn13.changed
+      when: not ansible_check_mode
+
+    - name: Changing records of a dynamic domain - failing because the zone accepts dynamic updates
+      oxlorg.opnsense.bind_record:
+        domain: 'test6.oxlorg'
+        name: "{{ item.n | default('@') }}"
+        type: "{{ item.t | default('NS') }}"
+        value: "{{ item.v | default('ns.test6.oxlorg.') }}"
+        enabled: "{{ item.e | default(omit) }}"
+        state: "{{ item.s | default(omit) }}"
+      register: opn_fail2
+      failed_when: not opn_fail2.failed
+      loop:
+        - {'v': 'other.test6.oxlorg.'}
+        - {'n': 'ns', 't': 'A', 'v': '192.168.1.1'}
+        - {'e': false}
+        - {'s': 'absent'}
+      when: not ansible_check_mode
+
+    - name: Changing a record of a dynamic domain - forced
+      oxlorg.opnsense.bind_record:
+        domain: 'test6.oxlorg'
+        name: '@'
+        type: 'NS'
+        value: 'other.test6.oxlorg.'
+        allow_dynamic_zone_change: true
+      register: opn14
+      failed_when: >
+        opn14.failed or
+        not opn14.changed
+      when: not ansible_check_mode
+
+    - name: Cleanup dynamic record
+      oxlorg.opnsense.bind_record:
+        domain: 'test6.oxlorg'
+        name: '@'
+        type: 'NS'
+        state: 'absent'
+        allow_dynamic_zone_change: true
+      when: not ansible_check_mode
+
+    - name: Cleanup dynamic domain
+      oxlorg.opnsense.bind_domain:
+        name: 'test6.oxlorg'
+        state: 'absent'
+        allow_dynamic_zone_change: true
+      when: not ansible_check_mode

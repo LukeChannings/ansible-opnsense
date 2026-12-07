@@ -236,3 +236,57 @@
         - 'ANSIBLE_TEST_3_1'
         - 'ANSIBLE_TEST_3_2'
       when: not ansible_check_mode
+
+    - name: Adding dynamic
+      oxlorg.opnsense.bind_domain:
+        name: 'test5.oxlorg'
+        allow_rndc_update: true
+      register: opn12
+      failed_when: >
+        opn12.failed or
+        not opn12.changed
+
+    - name: Configuring dynamic - nothing changed
+      oxlorg.opnsense.bind_domain:
+        name: 'test5.oxlorg'
+        allow_rndc_update: true
+      register: opn13
+      failed_when: >
+        opn13.failed or
+        opn13.changed
+      when: not ansible_check_mode
+
+    - name: Changing dynamic - failing because the zone accepts dynamic updates
+      oxlorg.opnsense.bind_domain:
+        name: 'test5.oxlorg'
+        allow_rndc_update: "{{ item.u | default(true) }}"
+        ttl: "{{ item.ttl | default(omit) }}"
+        enabled: "{{ item.e | default(omit) }}"
+        state: "{{ item.s | default(omit) }}"
+      register: opn_fail3
+      failed_when: not opn_fail3.failed
+      loop:
+        - {'ttl': 14400}
+        - {'e': false}
+        - {'u': false}
+        - {'s': 'absent'}
+      when: not ansible_check_mode
+
+    - name: Changing dynamic - forced
+      oxlorg.opnsense.bind_domain:
+        name: 'test5.oxlorg'
+        allow_rndc_update: true
+        ttl: 14400
+        allow_dynamic_zone_change: true
+      register: opn14
+      failed_when: >
+        opn14.failed or
+        not opn14.changed
+      when: not ansible_check_mode
+
+    - name: Cleanup dynamic
+      oxlorg.opnsense.bind_domain:
+        name: 'test5.oxlorg'
+        state: 'absent'
+        allow_dynamic_zone_change: true
+      when: not ansible_check_mode

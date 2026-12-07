@@ -80,6 +80,8 @@ oxlorg.opnsense.bind_general
     "ratelimit","bool","false","false","\-","If DNS replies should be rate limited"
     "ratelimit_count","integer","false","\-","\-","Set how many replies per second are allowed"
     "ratelimit_except","list","false","['127.0.0.1', '::1']","\-","Except a list of IPs from rate-limiting"
+    "rndc_algo","string","false","\-","rndc_algorithm","Algorithm of the 'rndc-key'. One of: 'hmac-sha512', 'hmac-sha384', 'hmac-sha256', 'hmac-sha224', 'hmac-sha1', 'hmac-md5'. The existing one is kept if unset"
+    "rndc_secret","string","false","\-","\-","Base64-encoded secret of the 'rndc-key'. The key controls the service and signs the dynamic updates of every domain that has 'allow_rndc_update' enabled. The existing one is kept if unset - on a fresh installation that is a publicly known default! Is set as 'no_log' parameter"
     "reload","boolean","false","true","\-", .. include:: ../_include/param_reload.rst
 
 oxlorg.opnsense.bind_blocklist
@@ -132,6 +134,8 @@ oxlorg.opnsense.bind_domain
     "negative","integer","false","3600","\-","The time in seconds after which an entry for a non-existent record should expire from cache. Between 60 and 86400"
     "admin_mail","string","false","'mail.opnsense.localdomain","\-","The mail address of zone admin. A @-sign will automatically be replaced with a dot in the zone data"
     "server","string","false","'opnsense.localdomain","dns_server","The DNS server hosting this file. This should usually be the FQDN of your firewall where the BIND plugin is installed"
+    "allow_rndc_update","boolean","false","false","rndc_update, dynamic_update","Accept dynamic updates (RFC 2136) signed with the 'rndc-key' for the whole zone. Only applies to primary zones. The plugin enables it for new zones if not told otherwise - the module does not. See: :ref:`Dynamic zones <modules_bind_dynamic>`"
+    "allow_dynamic_zone_change","boolean","false","false","\-","Change a domain that accepts dynamic updates anyway. See: :ref:`Dynamic zones <modules_bind_dynamic>`"
     "reload","boolean","false","true","\-", .. include:: ../_include/param_reload.rst
 
 **Note:**
@@ -156,6 +160,7 @@ oxlorg.opnsense.bind_record
     "type","string","false","'A'","\-","Type of the record. One of: 'A', 'AAAA', 'CAA', 'CNAME', 'DNSKEY', 'DS', 'MX', 'NS', 'PTR', 'RRSIG', 'SRV', 'TLSA', 'TXT'"
     "value","false for state changes, else true","false","''","\-","Value the record should hold"
     "round_robin","boolean","false","false","\-","If multiple records with the same domain/name/type combination exist - the module will only execute 'state=absent' if set to 'false'. To create multiple ones set this to 'true'. Records will only be created, NOT UPDATED! (no matching is done)"
+    "allow_dynamic_zone_change","boolean","false","false","\-","Change the records of a domain that accepts dynamic updates anyway. See: :ref:`Dynamic zones <modules_bind_dynamic>`"
     "reload","boolean","false","true","\-", .. include:: ../_include/param_reload.rst
 
 oxlorg.opnsense.bind_record (multi)
@@ -212,6 +217,39 @@ But the default behaviour is that you can only delete all of them at once.
 
 If a change is needed, you will have to run the module using 'state=absent' first and then re-create all the records.
 
+.. _modules_bind_dynamic:
+
+Dynamic zones
+=============
+
+A primary domain with ``allow_rndc_update`` accepts dynamic updates (`RFC 2136 <https://datatracker.ietf.org/doc/html/rfc2136>`_) that are signed with the 'rndc-key' of the service - p.e. by ``nsupdate -k`` or an ACME DNS-01 client. Set the key using the ``rndc_algo`` and ``rndc_secret`` arguments of the 'bind_general' module.
+
+BIND keeps those updates in a journal-file next to the zone-file. The plugin writes the zone-file from its configuration whenever the service is reconfigured. That is harmless as long as its serial stays the same - the journal is replayed on top of it.
+
+But the plugin sets a **new serial on every change** of the domain or one of its records. BIND then fails to load the zone and **answers SERVFAIL for all of it**:
+
+.. code-block:: text
+
+    zone example.com/IN: journal rollforward failed: journal out of sync with zone
+    zone example.com/IN: not loaded due to errors.
+
+The service keeps running - monitor the zone, not the process.
+
+Therefore the 'bind_domain', 'bind_record' and 'bind_record_multi' modules **refuse to change** a domain that accepts dynamic updates and its records. This also covers disabling or removing them and turning ``allow_rndc_update`` off again. Re-running a task that changes nothing is fine.
+
+There are two exceptions:
+
+* A domain that has no records can get them. BIND cannot load a zone without NS record - so it has no journal yet. Create the domain and add all records it should ever hold through the plugin right after it.
+
+* ``allow_dynamic_zone_change: true`` disables the check. Remove the journal-file before the service is restarted - the dynamic records are lost with it:
+
+  .. code-block:: bash
+
+      rm /usr/local/etc/namedb/primary/example.com.db.jnl
+      service named restart
+
+**Existing domains:** the plugin enables rndc-updates for every new primary domain if a request does not say otherwise. Domains that were created using the Web-UI or older versions of the module have it enabled, even if they never received a dynamic update. Either set ``allow_rndc_update: true`` for them to keep it - or turn it off once using ``allow_dynamic_zone_change: true``.
+
 ----
 
 Examples
@@ -262,6 +300,8 @@ oxlorg.opnsense.bind_general
             # ratelimit: true
             # ratelimit_count:
             # ratelimit_except: ['127.0.0.1', '::1']
+            # rndc_algo: 'hmac-sha256'
+            # rndc_secret: ''
             # reload: true
 
         - name: Configuring BIND
@@ -433,6 +473,8 @@ oxlorg.opnsense.bind_domain
             # negative: 3600
             # admin_mail: 'mail.opnsense.localdomain'
             # server: 'opnsense.localdomain'
+            # allow_rndc_update: false
+            # allow_dynamic_zone_change: false
             # reload: true
 
         - name: Adding
@@ -497,6 +539,7 @@ oxlorg.opnsense.bind_record
             # value: ''
             # type: 'A'
             # round_robin: false
+            # allow_dynamic_zone_change: false
             # enabled: true
             # match_fields: ['domain', 'name', 'type']
             # reload: true
