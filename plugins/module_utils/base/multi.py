@@ -50,7 +50,7 @@ def build_multi_mod_args(
         args_base.pop('reload')
 
     opn_args_multi = OPN_MOD_ARGS.copy()
-    opn_args_multi['firewall']['required'] = False
+    opn_args_multi['firewall'] = {**opn_args_multi['firewall'], 'required': False}
 
     if not_required is None:
         not_required = []
@@ -58,7 +58,7 @@ def build_multi_mod_args(
     not_required.append('match_fields')
     for field in not_required:
         if field in args_base:
-            args_base[field]['required'] = False
+            args_base[field] = {**args_base[field], 'required': False}
 
     entry_args_full = {**args_base, **RELOAD_MOD_ARG_DEF_FALSE, **opn_args_multi}
 
@@ -281,6 +281,9 @@ class MultiModule:
                     fallback = fallback[0]
 
             self.field_id = getattr(self.o, 'MULTI_DIFF_KEY', fallback)
+
+            if 'match_fields' not in self.p and isinstance(self.field_id, list):
+                self.match_fields = self.field_id
 
     def _init_cases(self):
         self._has_multi_crud_entries = len(self.p['multi']) > 0

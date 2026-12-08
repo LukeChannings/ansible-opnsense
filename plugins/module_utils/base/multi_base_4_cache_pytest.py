@@ -101,6 +101,26 @@ def _multi_module(entries: list, obj: BaseModule, params: dict = None, **kwargs)
     ), result
 
 
+def test_build_multi_mod_args_keeps_inputs():
+    log_test('multi-mod-args-inputs')
+
+    from ansible_collections.oxlorg.opnsense.plugins.module_utils.base.multi import build_multi_mod_args
+    from ansible_collections.oxlorg.opnsense.plugins.module_utils.defaults.main import OPN_MOD_ARGS
+
+    mod_args = dict(
+        name=dict(type='str', required=True),
+        match_fields=dict(type='list', elements='str', required=True),
+    )
+    args = build_multi_mod_args(mod_args=mod_args, not_required=['name'])
+
+    assert not args['multi']['options']['name']['required']
+    assert not args['multi']['options']['match_fields']['required']
+    assert not args['multi']['options']['firewall']['required']
+    assert mod_args['name']['required']
+    assert mod_args['match_fields']['required']
+    assert OPN_MOD_ARGS['firewall']['required']
+
+
 def test_multi_caches_linked_entries(mocker):
     log_test('multi-cache-linked')
 
@@ -156,6 +176,34 @@ def test_multi_diff_key_composite(mocker):
     mm.process()
 
     assert sorted(result['diff']['after']) == ['test1 | a', 'test1 | b']
+
+
+class MockKeyedModule(MockCompositeModule):
+    MULTI_DIFF_KEY = ['p1', 'p2']
+
+
+def test_multi_diff_key_from_class(mocker):
+    log_test('multi-diff-key-class')
+
+    testdata = GenericTestdata()
+    pytest_mock_http_responses(mocker=mocker, handler=testdata)
+
+    entries = [
+        {'p1': 'test1', 'p2': 'a', 'link': 'x'},
+        {'p1': 'test1', 'p2': 'b', 'link': 'y'},
+    ]
+    mm, result = _multi_module(entries, obj=MockKeyedModule)
+    mm.process()
+
+    assert mm.match_fields == ['p1', 'p2']
+    assert sorted(result['diff']['after']) == ['test1 | a', 'test1 | b']
+
+    entries[1]['link'] = 'z'
+    mm, result = _multi_module(entries, obj=MockKeyedModule)
+    mm.process()
+
+    assert list(result['diff']['after']) == ['test1 | b']
+    assert sorted(e['link'] for e in testdata.state.values()) == ['x', 'z']
 
 
 @pytest.mark.parametrize('entry, mc, raises', [
