@@ -14,7 +14,9 @@ from ansible_collections.oxlorg.opnsense.plugins.module_utils.base.handler impor
 try:
     from ansible_collections.oxlorg.opnsense.plugins.module_utils.base.wrapper import module_wrapper
     from ansible_collections.oxlorg.opnsense.plugins.module_utils.defaults.main import \
-        OPN_MOD_ARGS, EN_ONLY_MOD_ARG, RELOAD_MOD_ARG
+        OPN_MOD_ARGS, RELOAD_MOD_ARG
+    from ansible_collections.oxlorg.opnsense.plugins.module_utils.defaults.ids_rule import \
+        IDS_RULE_MOD_ARGS
     from ansible_collections.oxlorg.opnsense.plugins.module_utils.main.ids_rule import Rule
 
 except MODULE_EXCEPTIONS:
@@ -27,16 +29,7 @@ except MODULE_EXCEPTIONS:
 
 def run_module():
     module_args = dict(
-        sid=dict(
-            type='int', required=True, aliases=['id'],
-            description='Unique signature-ID of the rule you want to modify'
-        ),
-        action=dict(
-            type='str', required=False, aliases=['a'], default='alert',
-            choices=['alert', 'drop'],
-            description='Set action to perform here, only used when in IPS mode',
-        ),
-        **EN_ONLY_MOD_ARG,
+        **IDS_RULE_MOD_ARGS,
         **RELOAD_MOD_ARG,
         **OPN_MOD_ARGS,
     )
