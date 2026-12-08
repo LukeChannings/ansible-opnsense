@@ -160,12 +160,20 @@ class MultiModuleCallbacks(ABC):
     def get_existing(meta_entry: BaseModule) -> dict:
         """
         Callback to pull the 'existing_entries' that will be written to the cache.
+        The linked entries the search also pulls (see 'SEARCH_ADDITIONAL') are cached alongside them.
 
         :param meta_entry: A dummy/meta-entry as BaseModule-instance that
                            is used to pull all existing entries from the API
         :return: Result that will be used as cache. The key 'main' is required to contain the primary entries processed
         """
-        return {'main': meta_entry.get_existing()}
+        return {
+            'main': meta_entry.get_existing(),
+            'additional': {
+                attr: getattr(meta_entry, attr)
+                for attr in getattr(meta_entry, BaseModule.ATTR_GET_ADD, {})
+                if hasattr(meta_entry, attr)
+            },
+        }
 
     @staticmethod
     def set_existing(entry: BaseModule, cache: dict):
@@ -177,6 +185,8 @@ class MultiModuleCallbacks(ABC):
         :return: None
         """
         entry.existing_entries = cache['main']
+        for attr, value in cache.get('additional', {}).items():
+            setattr(entry, attr, value)
 
     @staticmethod
     def update_existing(entry: BaseModule, cache: dict) -> dict:
@@ -220,7 +230,7 @@ class MultiModule:
     def __init__(
             self, module: AnsibleModule, result: dict, entry_args: dict, kind: str, obj: BaseModule,
             validation: bool = True, cache_existing: bool = True,
-            callbacks: MultiModuleCallbacks = None,
+            callbacks: MultiModuleCallbacks = None, required_if: list = None,
     ):
         self.m = module
         self.p = module.params
@@ -240,6 +250,7 @@ class MultiModule:
 
         self.meta_entry = self.o(module=self.m, session=self.s, result={})
         self.mod_entry_args = entry_args
+        self.required_if = required_if
         self.validation = validation
         self.cache = {}
         self._cache_original = {}
@@ -265,7 +276,9 @@ class MultiModule:
                 if len(self.p['match_fields']) > 0 and not isinstance(self.p['match_fields'], list):
                     self.p['match_fields'] = [self.p['match_fields']]
 
-                fallback = self.p['match_fields'][0]
+                fallback = self.p['match_fields']
+                if len(fallback) == 1:
+                    fallback = fallback[0]
 
             self.field_id = getattr(self.o, 'MULTI_DIFF_KEY', fallback)
 
@@ -309,7 +322,10 @@ class MultiModule:
         else:
             error_func = self.m.warn
 
-        validation = ModuleArgumentSpecValidator(self.mod_entry_args).validate(parameters=entry)
+        # unset arguments are None after the module's own parsing; required_if needs them absent
+        validation = ModuleArgumentSpecValidator(
+            self.mod_entry_args, required_if=self.required_if,
+        ).validate(parameters={k: v for k, v in entry.items() if v is not None})
 
         try:
             validation_error = validation.errors[0]
@@ -591,6 +607,9 @@ class MultiModule:
         entry_cnf = entry
         if isinstance(entry, BaseModule):
             entry_cnf = entry.p
+
+        if isinstance(self.field_id, list):
+            return ' | '.join(str(entry_cnf.get(field, '')) for field in self.field_id)
 
         if self.field_id in entry_cnf:
             return entry_cnf[self.field_id]

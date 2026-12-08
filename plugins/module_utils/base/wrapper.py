@@ -24,7 +24,7 @@ def _single_module_process(instance: BaseModule):
 
 def module_multi_wrapper(
         module: AnsibleModule, result: dict, obj: BaseModule, kind: str, entry_args: dict,
-        callbacks: MultiModuleCallbacks = None,
+        callbacks: MultiModuleCallbacks = None, required_if: list = None,
 ):
     m = MultiModule(
         module=module,
@@ -33,6 +33,7 @@ def module_multi_wrapper(
         obj=obj,
         entry_args=entry_args['multi']['options'],
         callbacks=callbacks,
+        required_if=required_if,
     )
     if module.params['profiling'] or module.params['debug']:
         module_name = inspect_getfile(inspect_stack()[1][0]).rsplit('/', 1)[1].rsplit('.', 1)[0]
