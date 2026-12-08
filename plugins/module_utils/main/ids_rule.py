@@ -9,6 +9,7 @@ from ansible_collections.oxlorg.opnsense.plugins.module_utils.helper.main import
 
 class Rule(BaseModule):
     FIELD_PK = 'sid'
+    MULTI_DIFF_KEY = 'sid'
     CMDS = {
         'set': 'setRule',
         'search': 'searchinstalledrules',
@@ -30,13 +31,26 @@ class Rule(BaseModule):
     EXIST_ATTR = 'rule'
     QUERY_MAX_RULES = 5000
 
-    def __init__(self, module: AnsibleModule, result: dict, session: Session = None, fail: dict = None):
-        BaseModule.__init__(self=self, m=module, r=result, s=session, f=fail)
+    def __init__(
+            self, module: AnsibleModule, result: dict, multi: dict = None,
+            session: Session = None, fail: dict = None,
+    ):
+        BaseModule.__init__(self=self, m=module, r=result, s=session, f=fail, multi=multi)
         self.rule = {}
         self.exists = False
 
     def check(self) -> None:
-        self.search_call()
+        if self.existing_entries is None:
+            self.existing_entries = self.search_call()
+
+        for rule in self.existing_entries:
+            if rule[self.FIELD_PK] == self.p[self.FIELD_PK]:
+                self.exists = True
+                self.rule[self.FIELD_PK] = rule[self.FIELD_PK]
+                self.rule['enabled'] = is_true(rule['enabled'])
+                self.rule['action'] = rule['action']
+                self.r['diff']['before'] = self.rule
+
         if not self.exists:
             self.m.fail_json(f"The provided rule '{self.p[self.FIELD_PK]}' was not found!")
 
@@ -53,22 +67,11 @@ class Rule(BaseModule):
     def search_call(self) -> list:
         # NOTE: workaround for issue with incomplete response-data from 'get' endpoint:
         #   https://github.com/opnsense/core/issues/7094
-        existing = self.s.post(cnf={
+        return self.s.post(cnf={
             **self.call_cnf,
             'command': self.CMDS['search'],
             'data': {'current': 1, 'rowCount': self.QUERY_MAX_RULES, 'sort': self.FIELD_PK},
         })['rows']
-
-        if self.FIELD_PK in self.p:  # list module
-            for rule in existing:
-                if rule[self.FIELD_PK] == self.p[self.FIELD_PK]:
-                    self.exists = True
-                    self.rule[self.FIELD_PK] = rule[self.FIELD_PK]
-                    self.rule['enabled'] = is_true(rule['enabled'])
-                    self.rule['action'] = rule['action']
-                    self.r['diff']['before'] = self.rule
-
-        return existing
 
     def toggle(self) -> None:
         if not self.m.check_mode:

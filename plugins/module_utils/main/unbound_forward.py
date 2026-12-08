@@ -39,17 +39,20 @@ class Forward(BaseModule):
         'port': {'min': 1, 'max': 65535},
     }
     EXIST_ATTR = 'fwd'
+    MULTI_DIFF_KEY = ['domain', 'target']
 
-    def __init__(self, module: AnsibleModule, result: dict, session: Session = None, fail: dict = None):
-        BaseModule.__init__(self=self, m=module, r=result, s=session, f=fail)
+    def __init__(
+            self, module: AnsibleModule, result: dict, multi: dict = None,
+            session: Session = None, fail: dict = None,
+    ):
+        BaseModule.__init__(self=self, m=module, r=result, s=session, f=fail, multi=multi)
         self.fwd = {}
 
     def check(self) -> None:
         if not is_unset(self.p['domain']):
             validate_domain(module=self.m, domain=self.p['domain'])
 
-        self.find(match_fields=['domain', 'target'])
-        self._base_check()
+        self._base_check(match_fields=['domain', 'target'])
 
     def search_call(self) -> list:
         fwds = []

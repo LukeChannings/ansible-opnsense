@@ -52,8 +52,11 @@ class Vip(BaseModule):
     }
     EXIST_ATTR = 'vip'
 
-    def __init__(self, module: AnsibleModule, result: dict, session: Session = None, fail: dict = None):
-        BaseModule.__init__(self=self, m=module, r=result, s=session, f=fail)
+    def __init__(
+            self, module: AnsibleModule, result: dict, multi: dict = None,
+            session: Session = None, fail: dict = None,
+    ):
+        BaseModule.__init__(self=self, m=module, r=result, s=session, f=fail, multi=multi)
         self.vip = {}
 
     def check(self) -> None:
@@ -71,7 +74,9 @@ class Vip(BaseModule):
         # copy to instance attributes - the class attributes are shared
         # between module runs when using persistent execution (e.g. mitogen)
         self.FIELDS_OPTIONAL = [*self.FIELDS_OPTIONAL, 'network']
-        self.existing_entries = self.get_existing()
+        if self.existing_entries is None:
+            self.existing_entries = self.get_existing()
+
         self._base_check()
         self.FIELDS_OPTIONAL = []
 

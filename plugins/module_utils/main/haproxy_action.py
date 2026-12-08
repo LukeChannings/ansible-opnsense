@@ -123,8 +123,11 @@ class HaproxyAction(BaseModule):
 
     TIMEOUT = 60.0
 
-    def __init__(self, module: AnsibleModule, result: dict, session: Session = None):
-        BaseModule.__init__(self=self, m=module, r=result, s=session)
+    def __init__(
+            self, module: AnsibleModule, result: dict, multi: dict = None,
+            session: Session = None, fail: dict = None,
+    ):
+        BaseModule.__init__(self=self, m=module, r=result, s=session, f=fail, multi=multi)
         self.haproxy_action = {}
         self.existing_acls = {}
         self.existing_backends = {}
