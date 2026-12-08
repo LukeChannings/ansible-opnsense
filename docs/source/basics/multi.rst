@@ -67,6 +67,10 @@ Entries are processed in the order they are listed, and the service is reloaded 
     "acme_certificate_multi","certificates, certs",":ref:`acme_certificate <modules_acmeclient>`"
     "ids_rule_multi","rules",":ref:`ids_rule <modules_ids>`"
     "syslog_multi","destinations",":ref:`syslog <modules_syslog>`"
+    "interface_assignment_multi","assignments",":code:`interface_assignment`"
+    "frr_ospf3_interface_multi","interfaces",":code:`frr_ospf3_interface`"
+    "tailscale_subnet_multi","subnets",":code:`tailscale_subnet`"
+    "udpbroadcastrelay_multi","relays",":code:`udpbroadcastrelay`"
 
 .. note::
 
