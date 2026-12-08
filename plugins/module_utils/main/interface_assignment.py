@@ -73,13 +73,19 @@ class Assignment(BaseModule):
     }
     EXIST_ATTR = 'assignment'
 
-    def __init__(self, module: AnsibleModule, result: dict, session: Session = None, fail: dict = None):
-        BaseModule.__init__(self=self, m=module, r=result, s=session, f=fail)
+    def __init__(
+            self, module: AnsibleModule, result: dict, multi: dict = None,
+            session: Session = None, fail: dict = None,
+    ):
+        BaseModule.__init__(self=self, m=module, r=result, s=session, f=fail, multi=multi)
         self.assignment = {}
 
     def _find_device(self) -> None:
+        if self.existing_entries is None:
+            self.existing_entries = self.get_existing()
+
         match = find_assignment(
-            existing=self.get_existing(),
+            existing=self.existing_entries,
             identifier=self.p['identifier'],
             device=self.p['device'],
         )

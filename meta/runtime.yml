@@ -51,6 +51,7 @@ action_groups:
     - oxlorg.opnsense.wireguard_general
   interface:
     - oxlorg.opnsense.interface_assignment
+    - oxlorg.opnsense.interface_assignment_multi
     - oxlorg.opnsense.interface_vlan
     - oxlorg.opnsense.interface_vlan_multi
     - oxlorg.opnsense.interface_vxlan
@@ -87,6 +88,7 @@ action_groups:
     - oxlorg.opnsense.frr_ospf3_area
     - oxlorg.opnsense.frr_ospf3_prefix_list
     - oxlorg.opnsense.frr_ospf3_interface
+    - oxlorg.opnsense.frr_ospf3_interface_multi
     - oxlorg.opnsense.frr_ospf3_redistribution
     - oxlorg.opnsense.frr_ospf3_route_map
     - oxlorg.opnsense.frr_ospf3_network
@@ -250,6 +252,7 @@ action_groups:
     - oxlorg.opnsense.trust_export
   udpbroadcastrelay:
     - oxlorg.opnsense.udpbroadcastrelay
+    - oxlorg.opnsense.udpbroadcastrelay_multi
   nodeexporter:
     - oxlorg.opnsense.nodeexporter
   crowdsec:
@@ -257,6 +260,7 @@ action_groups:
   tailscale:
     - oxlorg.opnsense.tailscale_general
     - oxlorg.opnsense.tailscale_subnet
+    - oxlorg.opnsense.tailscale_subnet_multi
   netflow:
     - oxlorg.opnsense.netflow
   # deliberately not part of the 'all' group: these modules run on the host over
