@@ -176,6 +176,7 @@ def test_multi_diff_key_composite(mocker):
     mm.process()
 
     assert sorted(result['diff']['after']) == ['test1 | a', 'test1 | b']
+    assert mm._entry_id({'p1': 'test2', 'p2': None}) == 'test2 | '
 
 
 class MockKeyedModule(MockCompositeModule):

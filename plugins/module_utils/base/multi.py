@@ -612,7 +612,10 @@ class MultiModule:
             entry_cnf = entry.p
 
         if isinstance(self.field_id, list):
-            return ' | '.join(str(entry_cnf.get(field, '')) for field in self.field_id)
+            return ' | '.join(
+                '' if entry_cnf.get(field) is None else str(entry_cnf[field])
+                for field in self.field_id
+            )
 
         if self.field_id in entry_cnf:
             return entry_cnf[self.field_id]
