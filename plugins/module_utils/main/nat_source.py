@@ -57,6 +57,7 @@ class SNat(BaseModule):
     ):
         BaseModule.__init__(self=self, m=module, r=result, s=session, f=fail, multi=multi)
         self.rule = {}
+        self.snat_mode = None
 
     def check(self) -> None:
         if self.p['state'] == 'present':
@@ -91,13 +92,15 @@ class SNat(BaseModule):
     def _check_mode(self) -> None:
         # OPNsense only applies and lists manual rules in the 'hybrid' and 'advanced' outbound-NAT modes
         #   in any other mode 'search_rule' returns none of them, so existing rules can't be matched
-        settings = self.s.get(cnf={**self.call_cnf, 'command': 'get'})['filter']
-        if 'general' in settings:
-            mode = get_selected(settings['general']['snat_mode'])
+        if self.snat_mode is None:
+            settings = self.s.get(cnf={**self.call_cnf, 'command': 'get'})['filter']
+            if 'general' in settings:
+                self.snat_mode = get_selected(settings['general']['snat_mode'])
 
-        else:
-            mode = get_selected(settings['settings']['nat']['snat_mode'])
+            else:
+                self.snat_mode = get_selected(settings['settings']['nat']['snat_mode'])
 
+        mode = self.snat_mode
         if mode in self.MANUAL_MODES:
             return
 
