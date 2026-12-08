@@ -12,7 +12,9 @@ from ansible_collections.oxlorg.opnsense.plugins.module_utils.base.handler impor
 try:
     from ansible_collections.oxlorg.opnsense.plugins.module_utils.base.wrapper import module_wrapper
     from ansible_collections.oxlorg.opnsense.plugins.module_utils.defaults.main import \
-        OPN_MOD_ARGS, STATE_MOD_ARG, RELOAD_MOD_ARG
+        OPN_MOD_ARGS, RELOAD_MOD_ARG
+    from ansible_collections.oxlorg.opnsense.plugins.module_utils.defaults.acme_account import \
+        ACME_ACCOUNT_MOD_ARGS, ACME_ACCOUNT_REQUIRED_IF
     from ansible_collections.oxlorg.opnsense.plugins.module_utils.main.acme_account import Account
 
 except MODULE_EXCEPTIONS:
@@ -25,44 +27,8 @@ except MODULE_EXCEPTIONS:
 
 def run_module():
     module_args = dict(
-        name=dict(
-            type='str', required=True,
-            description='Name to identify this account.',
-        ),
-        description=dict(
-            type='str', required=False, aliases=['desc'],
-            description='Description for this account.',
-        ),
-        email=dict(
-            type='str', required=False,
-            description='E-mail address for this account.',
-        ),
-        ca=dict(
-            type='str', required=False, default='letsencrypt',
-            choices=[
-                'buypass', 'buypass_test', 'google', 'google_test', 'letsencrypt', 'letsencrypt_test', 'sslcom',
-                'zerossl', 'custom',
-            ],
-        ),
-        custom_ca=dict(
-            type='str', required=False,
-            description='The HTTPS URL of the custom ACME CA that should be used for this account and all associated '
-                        'certificates. For example: https://ca.internal/acme/directory'
-        ),
-        eab_kid=dict(
-            type='str', required=False,
-            description='An value provided by the CA when using ACME External Account Binding (EAB).',
-        ),
-        eab_hmac=dict(
-            type='str', required=False,
-            description='An value provided by the CA when using ACME External Account Binding (EAB).',
-        ),
-        register=dict(
-            type='bool', required=False, default=False,
-            description='Register the selected account with the configured ACME CA',
-        ),
+        **ACME_ACCOUNT_MOD_ARGS,
         **RELOAD_MOD_ARG,
-        **STATE_MOD_ARG,
         **OPN_MOD_ARGS,
     )
 
@@ -77,9 +43,7 @@ def run_module():
     module = AnsibleModule(
         argument_spec=module_args,
         supports_check_mode=True,
-        required_if=[
-            ('ca', 'custom', ('custom_ca',)),
-        ],
+        required_if=ACME_ACCOUNT_REQUIRED_IF,
     )
 
     module_wrapper(Account(module=module, result=result))

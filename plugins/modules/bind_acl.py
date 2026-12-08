@@ -14,7 +14,9 @@ from ansible_collections.oxlorg.opnsense.plugins.module_utils.base.handler impor
 try:
     from ansible_collections.oxlorg.opnsense.plugins.module_utils.base.wrapper import module_wrapper
     from ansible_collections.oxlorg.opnsense.plugins.module_utils.defaults.main import \
-        OPN_MOD_ARGS, STATE_MOD_ARG, RELOAD_MOD_ARG
+        OPN_MOD_ARGS, RELOAD_MOD_ARG
+    from ansible_collections.oxlorg.opnsense.plugins.module_utils.defaults.bind_acl import \
+        BIND_ACL_MOD_ARGS
     from ansible_collections.oxlorg.opnsense.plugins.module_utils.main.bind_acl import Acl
 
 except MODULE_EXCEPTIONS:
@@ -27,13 +29,9 @@ except MODULE_EXCEPTIONS:
 
 def run_module():
     module_args = dict(
-        name=dict(type='str', required=True, aliases=['n']),
-        networks=dict(
-            type='list', elements='str', required=False, aliases=['nets'],
-        ),
-        **STATE_MOD_ARG,
-        **OPN_MOD_ARGS,
+        **BIND_ACL_MOD_ARGS,
         **RELOAD_MOD_ARG,
+        **OPN_MOD_ARGS,
     )
 
     result = dict(

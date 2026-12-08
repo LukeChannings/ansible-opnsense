@@ -14,7 +14,9 @@ from ansible_collections.oxlorg.opnsense.plugins.module_utils.base.handler impor
 try:
     from ansible_collections.oxlorg.opnsense.plugins.module_utils.base.wrapper import module_wrapper
     from ansible_collections.oxlorg.opnsense.plugins.module_utils.defaults.main import \
-        OPN_MOD_ARGS, STATE_MOD_ARG, RELOAD_MOD_ARG
+        OPN_MOD_ARGS, RELOAD_MOD_ARG
+    from ansible_collections.oxlorg.opnsense.plugins.module_utils.defaults.unbound_dot import \
+        UNBOUND_DOT_MOD_ARGS
     from ansible_collections.oxlorg.opnsense.plugins.module_utils.main.unbound_dot import DnsOverTls
 
 except MODULE_EXCEPTIONS:
@@ -27,26 +29,8 @@ except MODULE_EXCEPTIONS:
 
 def run_module():
     module_args = dict(
-        domain=dict(
-            type='str', required=False, aliases=['dom', 'd'],
-            description='Provide a domain to limit the DNS-over-TLS to or leave empty to act as a catch-all'
-        ),
-        target=dict(
-            type='str', required=True, aliases=['tgt', 'server', 'srv'],
-            description='Server to forward the dns queries to'
-        ),
-        port=dict(
-            type='int', required=False, default=53, aliases=['p'],
-            description='DNS port of the target server'
-        ),
-        verify=dict(
-            type='str', required=False, aliases=['common_name', 'cn', 'hostname'],
-            description='Verify if CN in certificate matches this value, if not set - '
-                        'certificate verification will not be performed!'
-        ),
-        type=dict(type='str', required=False, choices=['dot'], default='dot'),
+        **UNBOUND_DOT_MOD_ARGS,
         **RELOAD_MOD_ARG,
-        **STATE_MOD_ARG,
         **OPN_MOD_ARGS,
     )
 
