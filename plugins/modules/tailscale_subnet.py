@@ -14,7 +14,9 @@ from ansible_collections.oxlorg.opnsense.plugins.module_utils.base.handler impor
 try:
     from ansible_collections.oxlorg.opnsense.plugins.module_utils.base.wrapper import module_wrapper
     from ansible_collections.oxlorg.opnsense.plugins.module_utils.defaults.main import \
-        OPN_MOD_ARGS, STATE_MOD_ARG, RELOAD_MOD_ARG
+        OPN_MOD_ARGS, RELOAD_MOD_ARG
+    from ansible_collections.oxlorg.opnsense.plugins.module_utils.defaults.tailscale_subnet import \
+        TAILSCALE_SUBNET_MOD_ARGS
     from ansible_collections.oxlorg.opnsense.plugins.module_utils.main.tailscale_subnet import Subnet
 
 except MODULE_EXCEPTIONS:
@@ -26,21 +28,8 @@ except MODULE_EXCEPTIONS:
 
 def run_module():
     module_args = dict(
-        subnet=dict(
-            type='str', required=False, aliases=['network', 'route', 'net'],
-            description='Network in CIDR-notation to advertise to the tailnet. '
-                        'The netmask is mandatory and the host-bits have to be unset',
-        ),
-        description=dict(type='str', required=False, default='', aliases=['desc']),
-        match_fields=dict(
-            type='list', required=False, elements='str',
-            description='Fields that are used to match configured routes with the running config - '
-                        "if any of those fields are changed, the module will think it's a new route",
-            choices=['subnet', 'description'],
-            default=['subnet'],
-        ),
+        **TAILSCALE_SUBNET_MOD_ARGS,
         **RELOAD_MOD_ARG,
-        **STATE_MOD_ARG,
         **OPN_MOD_ARGS,
     )
 

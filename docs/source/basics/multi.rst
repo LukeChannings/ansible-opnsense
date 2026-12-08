@@ -24,6 +24,61 @@ This Multi-Handling needs to be supported by the module!
 
 ----
 
+Modules
+*******
+
+Each of these takes a list of entries with the arguments of its single module.
+The existing entries, and the objects they link to by name, are fetched once per call instead of once per entry.
+Entries are processed in the order they are listed, and the service is reloaded once at the end if anything changed and :code:`reload` is set.
+
+..  csv-table:: Definition
+    :header: "Module","Aliases for 'multi'","Single module"
+    :widths: 30 30 40
+
+    "alias_multi","aliases",":ref:`alias <modules_alias>`"
+    "rule_multi","rules",":ref:`rule <modules_rule>`"
+    "bind_record_multi","records",":ref:`bind_record <modules_bind>`"
+    "bind_acl_multi","acls",":ref:`bind_acl <modules_bind>`"
+    "interface_vlan_multi","vlans",":ref:`interface_vlan <modules_interface>`"
+    "interface_vip_multi","vips",":ref:`interface_vip <modules_interface>`"
+    "interface_bridge_multi","bridges",":ref:`interface_bridge <modules_interface>`"
+    "gateway_multi","gateways",":ref:`gateway <modules_routing>`"
+    "wireguard_server_multi","servers",":code:`wireguard_server`"
+    "wireguard_peer_multi","peers, clients",":code:`wireguard_peer`"
+    "nat_source_multi","rules",":ref:`nat_source <modules_nat_source>`"
+    "nat_destination_multi","rules",":ref:`nat_destination <modules_nat_destination>`"
+    "dnsmasq_host_multi","hosts",":ref:`dnsmasq_host <modules_dnsmasq>`"
+    "dnsmasq_range_multi","ranges",":ref:`dnsmasq_range <modules_dnsmasq>`"
+    "dnsmasq_option_multi","options",":ref:`dnsmasq_option <modules_dnsmasq>`"
+    "unbound_dnsbl_multi","blocklists, dnsbls",":ref:`unbound_dnsbl <modules_unbound_dnsbl>`"
+    "unbound_dot_multi","dots",":ref:`unbound_dot <modules_unbound_dot>`"
+    "unbound_forward_multi","forwards",":ref:`unbound_forward <modules_unbound_forward>`"
+    "haproxy_resolver_multi","resolvers",":ref:`haproxy_resolver <modules_haproxy>`"
+    "haproxy_lua_multi","luas",":ref:`haproxy_lua <modules_haproxy>`"
+    "haproxy_healthcheck_multi","healthchecks",":ref:`haproxy_healthcheck <modules_haproxy>`"
+    "haproxy_server_multi","servers",":ref:`haproxy_server <modules_haproxy>`"
+    "haproxy_backend_multi","backends",":ref:`haproxy_backend <modules_haproxy>`"
+    "haproxy_acl_multi","acls",":ref:`haproxy_acl <modules_haproxy>`"
+    "haproxy_action_multi","actions",":ref:`haproxy_action <modules_haproxy>`"
+    "haproxy_frontend_multi","frontends",":ref:`haproxy_frontend <modules_haproxy>`"
+    "acme_account_multi","accounts",":ref:`acme_account <modules_acmeclient>`"
+    "acme_action_multi","actions",":ref:`acme_action <modules_acmeclient>`"
+    "acme_validation_multi","validations",":ref:`acme_validation <modules_acmeclient>`"
+    "acme_certificate_multi","certificates, certs",":ref:`acme_certificate <modules_acmeclient>`"
+    "ids_rule_multi","rules",":ref:`ids_rule <modules_ids>`"
+    "syslog_multi","destinations",":ref:`syslog <modules_syslog>`"
+    "interface_assignment_multi","assignments",":code:`interface_assignment`"
+    "frr_ospf3_interface_multi","interfaces",":code:`frr_ospf3_interface`"
+    "tailscale_subnet_multi","subnets",":code:`tailscale_subnet`"
+    "udpbroadcastrelay_multi","relays",":code:`udpbroadcastrelay`"
+
+.. note::
+
+    By default an entry that fails the argument verification is skipped with a warning.
+    Set :code:`multi_control.fail_verify: true` to fail the module instead.
+
+----
+
 Module Arguments
 ****************
 

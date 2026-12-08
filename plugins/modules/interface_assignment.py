@@ -13,7 +13,9 @@ from ansible_collections.oxlorg.opnsense.plugins.module_utils.base.handler impor
 try:
     from ansible_collections.oxlorg.opnsense.plugins.module_utils.base.wrapper import module_wrapper
     from ansible_collections.oxlorg.opnsense.plugins.module_utils.defaults.main import \
-        OPN_MOD_ARGS, STATE_MOD_ARG, RELOAD_MOD_ARG
+        OPN_MOD_ARGS, RELOAD_MOD_ARG
+    from ansible_collections.oxlorg.opnsense.plugins.module_utils.defaults.interface_assignment import \
+        INTERFACE_ASSIGNMENT_MOD_ARGS
     from ansible_collections.oxlorg.opnsense.plugins.module_utils.main.interface_assignment import Assignment
 
 except MODULE_EXCEPTIONS:
@@ -26,23 +28,8 @@ except MODULE_EXCEPTIONS:
 def run_module():
     # todo: implement the other ~20 fields
     module_args = dict(
-        identifier=dict(
-            type='str', required=False, aliases=['id'],
-            description='Technical identifier of the interface'
-        ),
-        lock=dict(
-            type='bool', required=False, default=True,
-            description='Prevent interface removal.'
-        ),
-        description=dict(
-            type='str', required=False, aliases=['desc']
-        ),
-        device=dict(
-            type='str', required=False, aliases=['if', 'dev'],
-            description='Device name to connect this interface to.'
-        ),
+        **INTERFACE_ASSIGNMENT_MOD_ARGS,
         **RELOAD_MOD_ARG,
-        **STATE_MOD_ARG,
         **OPN_MOD_ARGS,
     )
 
