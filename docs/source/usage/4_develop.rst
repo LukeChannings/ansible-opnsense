@@ -497,9 +497,16 @@ Modules have to be set-up to support mass-management!
 
     Callback to pull the 'existing_entries' that will be written to the cache.
 
+    The default also caches the attributes listed in the object's :code:`SEARCH_ADDITIONAL`, so linked objects are resolved from the cache too.
+    Override it if the object looks anything else up per entry.
+
   * **Set-Existing Callback**:
 
     Callback to set the 'existing_entries' of an entry-instance that is about to be processed
+
+  * **Update-Existing Callback**:
+
+    Callback to update the cache after an entry was processed. The default adds a created entry, so later entries match it.
 
   * **Purge-Exclude Callback**:
 
@@ -507,7 +514,13 @@ Modules have to be set-up to support mass-management!
 
     This should only be used if there are built-in entries that should be protected.
 
-* The result-difference will use the :code:`FIELD_ID` or :code:`MULTI_DIFF_KEY` as key. As fallback the first field inside :code:`match_fields` is used - but this is discouraged.
+* The result-difference will use the :code:`FIELD_ID` or :code:`MULTI_DIFF_KEY` as key. :code:`MULTI_DIFF_KEY` can list several fields, which are joined; an object without :code:`FIELD_ID` then also matches its entries on them. As fallback all fields inside :code:`match_fields` are joined.
+
+* The entry class has to accept the :code:`multi` and :code:`fail` arguments and pass them on to :code:`BaseModule.__init__`.
+
+* Pass the single module's :code:`required_if` to :code:`module_multi_wrapper`, so entries are checked against it after the overrides are applied.
+
+* List the module next to its single module in :code:`meta/runtime.yml`, or :code:`module_defaults` on the action group do not reach it.
 
 * You have to validate the API-calls that are actually performed by enabling the :code:`debug: true` mode!
 
