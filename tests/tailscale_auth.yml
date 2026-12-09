@@ -1,0 +1,65 @@
+---
+- name: Testing Tailscale Authentication
+  hosts: localhost
+  gather_facts: no
+  module_defaults:
+    group/oxlorg.opnsense.all:
+      firewall: "{{ lookup('ansible.builtin.env', 'TEST_FIREWALL') }}"
+      api_credential_file: "{{ lookup('ansible.builtin.env', 'TEST_API_KEY') }}"
+      ssl_verify: false
+
+    oxlorg.opnsense.list:
+      target: 'tailscale_auth'
+
+  environment:
+    HTTPS_PROXY: "{{ lookup('ansible.builtin.env', 'TEST_PROXY') | default('') }}"
+
+  tasks:
+    - name: Listing
+      oxlorg.opnsense.list:
+      register: opn_pre1
+      failed_when: >
+        opn_pre1.failed or
+        'data' not in opn_pre1 or
+        opn_pre1.data | length == 0
+
+    - name: Listing - the pre-auth key is never returned
+      ansible.builtin.assert:
+        that:
+          - "'preAuthKey' not in opn_pre1.data"
+          - "'pre_auth_key' not in opn_pre1.data"
+
+    - name: Configuring - failing because the login-server is not a URL
+      oxlorg.opnsense.tailscale_auth:
+        login_server: 'headscale.example.com'
+      register: opn_fail1
+      failed_when: not opn_fail1.failed
+
+    - name: Configuring - a self-hosted control-server
+      oxlorg.opnsense.tailscale_auth:
+        login_server: 'https://headscale.example.com'
+      register: opn1
+      failed_when: >
+        opn1.failed or
+        not opn1.changed
+
+    - name: Configuring - nothing changed
+      oxlorg.opnsense.tailscale_auth:
+        login_server: 'https://headscale.example.com'
+      register: opn2
+      failed_when: >
+        opn2.failed or
+        opn2.changed
+      when: not ansible_check_mode
+
+    - name: Listing - the login-server was written
+      oxlorg.opnsense.list:
+      register: opn3
+      failed_when: >
+        opn3.failed or
+        opn3.data.login_server != 'https://headscale.example.com'
+      when: not ansible_check_mode
+
+    - name: Cleanup
+      oxlorg.opnsense.tailscale_auth:
+      when: not ansible_check_mode

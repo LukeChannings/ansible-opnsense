@@ -9,6 +9,7 @@ Tailscale
 **STATE**: unstable
 
 **TESTS**: `Playbook tailscale_general <https://github.com/O-X-L/ansible-opnsense/blob/latest/tests/tailscale_general.yml>`_,
+`Playbook tailscale_auth <https://github.com/O-X-L/ansible-opnsense/blob/latest/tests/tailscale_auth.yml>`_,
 `Playbook tailscale_subnet <https://github.com/O-X-L/ansible-opnsense/blob/latest/tests/tailscale_subnet.yml>`_
 
 **API Docs**: `Plugin - Tailscale <https://github.com/opnsense/plugins/tree/master/security/tailscale>`_
@@ -38,11 +39,12 @@ Tailscale joins the firewall to a WireGuard-based mesh network (a *tailnet*).
 The plugin drives the 'tailscaled' daemon and the 'tailscale up' flags it is
 started with.
 
-Two modules cover the plugins settings-object:
+Three modules cover the plugins settings-objects:
 
 * **tailscale_general** - the daemon and its 'tailscale up' flags. A single
   settings-object, so the module can neither create nor delete anything - it
   always updates what is there
+* **tailscale_auth** - the control-server the node logs in to
 * **tailscale_subnet** - the subnet-routes this node advertises to the tailnet
 
 Enrollment
@@ -52,6 +54,20 @@ Joining the tailnet needs a pre-auth key ('tskey-auth-…'). That is a
 join-once **secret** and enrolling a node is not an idempotent settings-write,
 so it is deliberately **not** covered by these modules - keep it in the
 web-UI under 'VPN - Tailscale - Authentication'.
+
+'tailscale_auth' shares that settings-object but only ever writes the
+login-server: the plugins set merges the posted fields, so the stored key is
+left untouched, and the module never reads it back into its diff or result.
+
+Control server
+==============
+
+'login_server' points the node at a self-hosted control-server such as
+Headscale. It only changes the '--login-server' flag - a node that is already
+enrolled keeps its current server, because 'tailscale up' refuses to switch
+without re-authenticating. Moving an enrolled firewall is a one-time
+'tailscale logout' on the box, a pre-auth key from the new server in the
+web-UI, and a reload.
 
 Exit node
 =========
@@ -103,6 +119,20 @@ oxlorg.opnsense.tailscale_general
     "accept_subnet_routes","boolean","false","false","accept_routes","Accept the subnet-routes advertised by other nodes of the tailnet"
     "enable_ssh","boolean","false","false","ssh","Serve SSH over the tailnet, authenticated and authorized by the tailnets ACL instead of the firewalls own SSH-daemon"
     "disable_snat","boolean","false","false","no_snat","Stop source-NATing the traffic that is routed into the advertised subnets. The subnet-hosts then need a route back to the tailnet"
+    "reload","boolean","false","false","apply", .. include:: ../_include/param_reload.rst
+
+.. include:: ../_include/param_basic.rst
+
+----
+
+oxlorg.opnsense.tailscale_auth
+==============================
+
+..  csv-table:: Definition
+    :header: "Parameter", "Type", "Required", "Default", "Aliases", "Comment"
+    :widths: 15 10 10 10 10 45
+
+    "login_server","string","false","'https://controlplane.tailscale.com'","control_server, server","Base URL of the control-server the node logs in to. An enrolled node keeps its server until it is logged out"
     "reload","boolean","false","false","apply", .. include:: ../_include/param_reload.rst
 
 .. include:: ../_include/param_basic.rst
@@ -189,6 +219,45 @@ oxlorg.opnsense.tailscale_general
         - name: Listing
           oxlorg.opnsense.list:
           #  target: 'tailscale_general'
+          register: existing_entries
+
+        - name: Printing
+          ansible.builtin.debug:
+            var: existing_entries.data
+
+----
+
+oxlorg.opnsense.tailscale_auth
+==============================
+
+.. code-block:: yaml
+
+    - hosts: firewalls
+      connection: local
+      gather_facts: false
+      module_defaults:
+        group/oxlorg.opnsense.all:
+          firewall: 'opnsense.template.opnsense.oxl.app'
+          api_credential_file: '/home/guy/.secret/opn.key'
+
+        oxlorg.opnsense.list:
+          target: 'tailscale_auth'
+
+      tasks:
+        - name: Example
+          oxlorg.opnsense.tailscale_auth:
+            # login_server: 'https://controlplane.tailscale.com'
+            # debug: false
+            # reload: false
+
+        - name: Logging in to a self-hosted Headscale
+          oxlorg.opnsense.tailscale_auth:
+            login_server: 'https://headscale.example.com'
+            reload: true
+
+        - name: Listing
+          oxlorg.opnsense.list:
+          #  target: 'tailscale_auth'
           register: existing_entries
 
         - name: Printing

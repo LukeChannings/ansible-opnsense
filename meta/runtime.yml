@@ -225,6 +225,7 @@ action_groups:
     - oxlorg.opnsense.crowdsec_general
   tailscale:
     - oxlorg.opnsense.tailscale_general
+    - oxlorg.opnsense.tailscale_auth
     - oxlorg.opnsense.tailscale_subnet
   all:
     - metadata:
