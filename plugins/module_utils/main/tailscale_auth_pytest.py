@@ -14,6 +14,11 @@ def test_tailscale_auth_manages_only_the_login_server():
     assert Auth.FIELDS_TRANSLATE == {'login_server': 'loginServer'}
 
 
+def test_tailscale_auth_login_server_is_a_plain_string():
+    # the base reads FIELDS_TYPING unconditionally, so it must exist even empty
+    assert Auth.FIELDS_TYPING == {}
+
+
 def test_tailscale_auth_never_writes_the_pre_auth_key():
     # OPNsense's set merges the posted fields, so leaving the key out of
     # FIELDS_ALL keeps the stored one untouched
