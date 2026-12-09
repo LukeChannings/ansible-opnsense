@@ -51,7 +51,8 @@ TARGETS = [
     'haproxy_group', 'haproxy_acl', 'haproxy_action', 'haproxy_lua', 'haproxy_fcgi', 'haproxy_errorfile',
     'haproxy_mailer', 'haproxy_mapfile', 'haproxy_resolver', 'haproxy_backend', 'haproxy_frontend',
     'haproxy_healthcheck', 'haproxy_server', 'wazuh_agent', 'nut', 'interface_assignment', 'radvd', 'trust_ca',
-    'trust_cert', 'udpbroadcastrelay', 'nodeexporter', 'crowdsec_general', 'tailscale_general', 'tailscale_subnet',
+    'trust_cert', 'udpbroadcastrelay', 'nodeexporter', 'crowdsec_general', 'tailscale_general', 'tailscale_auth',
+    'tailscale_subnet',
     'netflow',
     'frr_ospf_area', 'frr_ospf3_area',
 ]
@@ -735,6 +736,10 @@ def run_module():
         elif target == 'tailscale_general':
             from ansible_collections.oxlorg.opnsense.plugins.module_utils.main.tailscale_general import \
                 General as Target_Obj
+
+        elif target == 'tailscale_auth':
+            from ansible_collections.oxlorg.opnsense.plugins.module_utils.main.tailscale_auth import \
+                Auth as Target_Obj
 
         elif target == 'tailscale_subnet':
             from ansible_collections.oxlorg.opnsense.plugins.module_utils.main.tailscale_subnet import \
