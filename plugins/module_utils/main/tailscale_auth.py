@@ -21,6 +21,7 @@ class Auth(GeneralModule):
     FIELDS_TRANSLATE = {
         'login_server': 'loginServer',
     }
+    FIELDS_TYPING = {}
     # the pre-auth key shares the model; it must never reach the diff, the
     # result or the set-payload
     FIELDS_SECRET = ['preAuthKey', 'pre_auth_key']
